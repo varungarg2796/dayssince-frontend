@@ -114,13 +114,12 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
             verifyInitialToken();
         }
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pathname, isInitialCheckComplete, isStoreAuthenticated]);
     // Added isStoreAuthenticated as a dependency because it's used in the catch block logic.
     // This ensures the catch block has the latest state when deciding whether to call logoutUser.
 
-    // Show loader ONLY during the initial check phase
-    if (isLoading && !isInitialCheckComplete && pathname !== '/auth/callback') {
+    const requiresAuthCheck = pathname === '/home' || pathname === '/settings' || pathname?.startsWith('/counter/');
+    if (isLoading && !isInitialCheckComplete && requiresAuthCheck) {
         console.log('AuthProvider: Showing Loader (Initial Check)');
         return ( <Center style={{ height: '100vh' }}> <Loader size="lg" /> </Center> );
     }

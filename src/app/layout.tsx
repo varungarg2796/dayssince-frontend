@@ -1,17 +1,20 @@
 // src/app/layout.tsx
 import '@mantine/core/styles.css';
 import React, { Suspense } from 'react';
+import type { Metadata } from 'next';
 import { ColorSchemeScript } from '@mantine/core';
 import { Providers } from './providers';
 import  {PageLoadingIndicator}  from '@/components/Layout/PageLoadingIndicator';
 import { Inter } from 'next/font/google';
-import { Analytics } from '@vercel/analytics/react';
+import { SiteAnalytics } from '@/components/SiteAnalytics';
+import { siteOrigin } from '@/lib/site';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
-export const metadata = {
-  title: { template: '%s | DaysSince', default: 'DaysSince - Track Time That Matters', },
-  description: 'Track the time since important events with DaysSince...',
+export const metadata: Metadata = {
+  metadataBase: new URL(siteOrigin),
+  title: { template: '%s | DaysSince', default: 'DaysSince' },
+  description: 'Count the days since an important date and track your milestones, habits, and challenges.',
   icons: { icon: '/favicon.png' },
 };
 
@@ -20,7 +23,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${inter.variable} font-sans`}>
       <head>
         <ColorSchemeScript />
-        <meta name="viewport" content="minimum-scale=1, initial-scale=1, width=device-width, user-scalable=no" />
         {/* NProgress CSS is now loaded via globals.css */}
       </head>
       <body>
@@ -32,8 +34,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
            </Suspense>
 
            {children}
-          <Analytics /> {/* Add this line */}
         </Providers>
+        <SiteAnalytics />
       </body>
     </html>
   );

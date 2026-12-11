@@ -1,7 +1,7 @@
 // src/app/explore/page.tsx
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { Suspense, useState, useEffect, useMemo } from 'react';
 import {
   Title, Text, Stack, Alert, SimpleGrid, Group, Container,
   TextInput, Select, Chip, Pagination, Box, SegmentedControl, useMantineTheme,
@@ -35,6 +35,14 @@ function CardSkeletonExplore() { return (<Skeleton height={220} radius="lg" anim
 function ListSkeletonExplore() { return (<Skeleton height={60} radius="sm" animate={true} />); }
 
 export default function ExplorePage() {
+  return (
+    <Suspense fallback={<MainLayout><Container size="xl"><Title order={1}>Explore public counters</Title><Text c="dimmed">See what people are tracking.</Text></Container></MainLayout>}>
+      <ExploreCounters />
+    </Suspense>
+  );
+}
+
+function ExploreCounters() {
   const theme = useMantineTheme();
   const router = useRouter();
   const pathname = usePathname();

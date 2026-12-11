@@ -10,6 +10,7 @@ interface AddEditCounterModalProps {
     onSubmit: (data: CreateCounterDto | UpdateCounterPayload) => void;
     isLoading: boolean; // Loading state from mutation
     initialData?: Counter | null; // Data for editing, null/undefined for adding
+    guestStartDate?: Date | null;
     availableTags?: Tag[]; // Available tags
 }
 
@@ -19,6 +20,7 @@ export function AddEditCounterModal({
     onSubmit,
     isLoading,
     initialData,
+    guestStartDate,
     availableTags
 }: AddEditCounterModalProps) {
 
@@ -28,7 +30,7 @@ export function AddEditCounterModal({
         <Modal
             opened={opened}
             onClose={onClose}
-            title={isEditMode ? 'Edit Counter' : 'Add New Counter'}
+            title={isEditMode ? 'Edit Counter' : guestStartDate ? 'Save your counter' : 'Add New Counter'}
             centered
             size="lg" // Adjust size as needed
         >
@@ -37,6 +39,7 @@ export function AddEditCounterModal({
                 onCancel={onClose} // Close modal on cancel
                 isLoading={isLoading}
                 initialData={initialData}
+                guestStartDate={guestStartDate}
                 availableTags={availableTags}
             />
         </Modal>

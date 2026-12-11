@@ -2,6 +2,8 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import Link from 'next/link';
+import { trackInteraction } from '@/lib/interactionAnalytics';
 import { useParams, notFound, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { fetchCounterBySlugPublic } from '@/lib/apiClient';
@@ -321,7 +323,7 @@ export default function PublicCounterPage() {
                         <Tooltip label={clipboard.copied ? 'Link Copied!' : 'Copy Link'} color={clipboard.copied ? 'teal' : undefined} withArrow position="top" withinPortal>
                         <Button
                             variant={clipboard.copied ? "filled" : "light"}
-                            onClick={() => clipboard.copy(sharableUrl)}
+                            onClick={() => { clipboard.copy(sharableUrl); trackInteraction('shared_counter_link_copied'); }}
                             aria-label="Copy counter URL to clipboard"
                             color={clipboard.copied ? 'teal' : theme.primaryColor}
                             px="sm"
@@ -334,7 +336,9 @@ export default function PublicCounterPage() {
                 </Stack>
               </Paper>
             )}
-            {/* END Shareable URL Section */}
+            <Button component={Link} href="/#calculator" onClick={() => trackInteraction('shared_counter_create_clicked')}>
+              Make your own counter
+            </Button>
 
           </Stack>
         </Paper>

@@ -27,6 +27,7 @@ interface CounterFormProps {
     onCancel: () => void;
     isLoading: boolean;
     initialData?: Counter | null;
+    guestStartDate?: Date | null;
     availableTags?: Tag[];
 }
 
@@ -38,6 +39,7 @@ export function CounterForm({
     onCancel,
     isLoading,
     initialData = null,
+    guestStartDate = null,
     availableTags = [],
 }: CounterFormProps) {
 
@@ -54,8 +56,8 @@ export function CounterForm({
             description: initialData?.description || '',
             startDate: initialData?.startDate
                 ? new Date(Math.min(new Date(initialData.startDate).getTime(), Date.now()))
-                : new Date(),
-            isPrivate: initialData?.isPrivate || false,
+                : guestStartDate ?? new Date(),
+            isPrivate: initialData?.isPrivate ?? true,
             tagIds: initialData?.tags?.map(tag => tag.id) || [],
             slug: initialData?.slug || '',
             // --- NEW: Default values for challenge fields ---
@@ -108,13 +110,13 @@ export function CounterForm({
             setUserModifiedSlug(!!initialData.slug);
         } else {
             reset({
-                name: '', description: '', startDate: new Date(),
-                isPrivate: false, tagIds: [], slug: '',
+                name: '', description: '', startDate: guestStartDate ?? new Date(),
+                isPrivate: true, tagIds: [], slug: '',
                 isChallenge: false, challengeDurationDays: DEFAULT_CHALLENGE_DURATION,
             });
             setUserModifiedSlug(false);
         }
-    }, [initialData, reset]);
+    }, [initialData, guestStartDate, reset]);
 
     // Effect to set default duration when challenge mode is enabled and no duration is set
     useEffect(() => {
