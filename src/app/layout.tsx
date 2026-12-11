@@ -6,7 +6,6 @@ import { ColorSchemeScript } from '@mantine/core';
 import { Providers } from './providers';
 import  {PageLoadingIndicator}  from '@/components/Layout/PageLoadingIndicator';
 import { Inter } from 'next/font/google';
-import { SiteAnalytics } from '@/components/SiteAnalytics';
 import { siteOrigin } from '@/lib/site';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
@@ -35,7 +34,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
            {children}
         </Providers>
-        <SiteAnalytics />
       </body>
     </html>
   );

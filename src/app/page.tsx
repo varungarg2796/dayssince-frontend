@@ -25,7 +25,7 @@ export default function HomePage() {
         <section className={styles.hero} aria-labelledby="landing-title">
           <div className={styles.intro}>
             <h1 id="landing-title">Count the days <span>since anything.</span></h1>
-            <p>Pick a date to see how much time has passed. Track a habit, celebrate a milestone, or start a challenge.</p>
+            <p>Name an event, pick when it happened, and watch the time tick by.</p>
           </div>
           <GuestCounter />
         </section>

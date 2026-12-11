@@ -23,14 +23,13 @@ import {
 import { useAuthStore } from '@/stores/authStore';
 import axios from 'axios';
 import Link from 'next/link';
-import { clearPendingCounter, pendingCounter } from '@/lib/guestCounter';
-import { recordCounterSave } from '@/lib/interactionAnalytics';
+import { clearPendingCounter, GuestCounterDraft, pendingCounter } from '@/lib/guestCounter';
 import { googleSignIn } from '@/lib/site';
 
 export default function HomePage() {
     const [modalOpened, { open: openModal, close: closeModal }] = useDisclosure(false);
     const [editingCounter, setEditingCounter] = useState<Counter | null>(null);
-    const [guestStartDate, setGuestStartDate] = useState<Date | null>(null);
+    const [guestDraft, setGuestDraft] = useState<GuestCounterDraft | null>(null);
     const queryClient = useQueryClient();
     const { isAuthenticated, isLoading: isAuthLoading } = useAuthStore();
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -43,10 +42,10 @@ export default function HomePage() {
 
     useEffect(() => {
         if (!isAuthenticated) return;
-        const date = pendingCounter();
-        if (!date) return;
+        const draft = pendingCounter();
+        if (!draft) return;
         clearPendingCounter();
-        setGuestStartDate(date);
+        setGuestDraft(draft);
         openModal();
     }, [isAuthenticated, openModal]);
 
@@ -57,8 +56,8 @@ export default function HomePage() {
 
     // --- Mutations ---
     const { mutate: addCounterMutate, isPending: isCreating } = useMutation({
-        mutationFn: ({ payload }: { payload: CreateCounterDto; fromGuest: boolean }) => createCounter(payload),
-        onSuccess: (_, { fromGuest }) => { recordCounterSave(fromGuest); notifications.show({ title: 'Success', message: 'Counter created!', color: 'green' }); queryClient.invalidateQueries({ queryKey: ['myCounters'] }); closeModal(); },
+        mutationFn: (payload: CreateCounterDto) => createCounter(payload),
+        onSuccess: () => { notifications.show({ title: 'Success', message: 'Counter created!', color: 'green' }); queryClient.invalidateQueries({ queryKey: ['myCounters'] }); closeModal(); },
         onError: (error: unknown) => {
             let message = `Failed to create: ${error instanceof Error ? error.message : 'Unknown error'}`;
             if (axios.isAxiosError(error) && error.response?.status === 409) { message = error.response.data?.message || 'That custom URL slug is already taken.'; }
@@ -95,15 +94,15 @@ export default function HomePage() {
     });
 
     // Modal & Form Handlers
-    const handleOpenAddModal = () => { setGuestStartDate(null); setEditingCounter(null); openModal(); };
-    const handleOpenEditModal = (counter: Counter) => { setGuestStartDate(null); setEditingCounter(counter); openModal(); };
+    const handleOpenAddModal = () => { setGuestDraft(null); setEditingCounter(null); openModal(); };
+    const handleOpenEditModal = (counter: Counter) => { setGuestDraft(null); setEditingCounter(counter); openModal(); };
     const handleCloseModal = () => { closeModal(); };
 
     const handleFormSubmit = (data: CreateCounterDto | UpdateCounterPayload) => {
         if (editingCounter) {
             editCounterMutate({ id: editingCounter.id, payload: data as UpdateCounterPayload });
         } else {
-            addCounterMutate({ payload: data as CreateCounterDto, fromGuest: guestStartDate !== null });
+            addCounterMutate(data as CreateCounterDto);
         }
      };
 
@@ -165,7 +164,7 @@ export default function HomePage() {
             <CountersDisplay viewMode={viewMode} onEditCounter={handleOpenEditModal} onDeleteCounter={handleDeleteClick} onRequestToggleArchive={handleRequestToggleArchive} onShareCounter={handleShareClick} />
 
             {/* Add/Edit Modal */}
-            <AddEditCounterModal opened={modalOpened} onClose={handleCloseModal} onSubmit={handleFormSubmit} isLoading={editingCounter ? isUpdating : isCreating} initialData={editingCounter} guestStartDate={guestStartDate} availableTags={tagsData || []} />
+            <AddEditCounterModal opened={modalOpened} onClose={handleCloseModal} onSubmit={handleFormSubmit} isLoading={editingCounter ? isUpdating : isCreating} initialData={editingCounter} guestDraft={guestDraft} availableTags={tagsData || []} />
 
              {/* Delete Confirmation Modal */}
              <Modal opened={deleteModalOpened} onClose={closeDeleteConfirmModal} title={<Text fw={600} size="md">Confirm Deletion</Text>} centered size="xs" radius="md" overlayProps={{ blur: 2 }}> <Box mb="md"> <Group mb="xs" gap="xs"><ThemeIcon color="red" size="md" variant="light" radius="xl"><IconTrash size="1rem" /></ThemeIcon><Text size="sm" fw={500}>Delete counter?</Text></Group> <Text size="sm" ml={36}>Permanently remove “<Text span fw={500}>{deleteTarget?.name ?? ''}</Text>”?</Text> </Box> <Group justify="flex-end"> <Button variant="default" onClick={closeDeleteConfirmModal} disabled={isDeleting} radius="md" size="sm">Cancel</Button> <Button color="red" onClick={handleDeleteConfirm} loading={isDeleting} radius="md" size="sm" leftSection={!isDeleting && <IconTrash size="0.9rem" />}>Delete</Button> </Group> </Modal>

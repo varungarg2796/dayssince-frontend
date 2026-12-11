@@ -4,7 +4,6 @@ import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Center, Loader, Text } from '@mantine/core';
 import { useAuthStore } from '@/stores/authStore';
-import { trackInteraction } from '@/lib/interactionAnalytics';
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -20,7 +19,6 @@ export default function AuthCallbackPage() {
     window.history.replaceState(window.history.state, '', window.location.pathname);
 
     function showFailure() {
-      trackInteraction('google_sign_in_failed');
       router.replace('/?error=sign_in#calculator');
     }
 
@@ -41,7 +39,6 @@ export default function AuthCallbackPage() {
         localStorage.setItem('refreshToken', refreshToken);
         setTokens(accessToken, refreshToken);
         setUser(user);
-        trackInteraction('google_sign_in_completed');
         router.replace('/home');
       } catch {
         try {

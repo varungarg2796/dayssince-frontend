@@ -1,107 +1,136 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { IconArrowRight, IconCopy } from '@tabler/icons-react';
 import { useAuthStore } from '@/stores/authStore';
-import { daysBetween, localDateInput, parseCounterDate, readGuestDate, rememberGuestDate, setPendingCounter } from '@/lib/guestCounter';
+import {
+  clearGuestCounter, localDateInput, localTimeInput, parseCounterDate, readGuestCounter, rememberGuestCounter, setPendingCounter,
+} from '@/lib/guestCounter';
+import { calculateTimeDifference } from '@/lib/timeUtils';
 import { googleSignIn, siteOrigin } from '@/lib/site';
-import { trackInteraction } from '@/lib/interactionAnalytics';
 import styles from '@/app/landing.module.css';
 
 export function GuestCounter() {
-  const [today, setToday] = useState('');
+  const [name, setName] = useState('');
   const [date, setDate] = useState('');
+  const [time, setTime] = useState('');
+  const [startedAt, setStartedAt] = useState<string | null>(null);
+  const [now, setNow] = useState<number | null>(null);
   const [message, setMessage] = useState('');
-  const interacted = useRef(false);
+  const [dateError, setDateError] = useState(false);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const router = useRouter();
 
   useEffect(() => {
-    const updateToday = () => setToday(localDateInput(new Date()));
-    updateToday();
-    if (new URLSearchParams(window.location.search).has('error')) {
-      setMessage('Google sign-in did not finish. Your date is still here. Try signing in again to save.');
+    setNow(Date.now());
+    const draft = readGuestCounter();
+    if (draft) {
+      const start = new Date(draft.startedAt);
+      setName(draft.name);
+      setDate(localDateInput(start));
+      setTime(localTimeInput(start));
+      setStartedAt(draft.startedAt);
     }
-    const saved = readGuestDate();
-    if (parseCounterDate(saved)) setDate(saved);
-    window.addEventListener('focus', updateToday);
-    const timer = window.setInterval(updateToday, 60_000);
-    return () => {
-      window.removeEventListener('focus', updateToday);
-      window.clearInterval(timer);
-    };
+    if (new URLSearchParams(window.location.search).has('error')) {
+      setMessage('Google sign-in did not finish. You can still use this counter and try signing in again.');
+    }
   }, []);
 
-  const days = date && today && date <= today && parseCounterDate(date) ? daysBetween(date, today) : null;
-  const countLabel = days === 1 ? '1 day' : `${days ?? 30} days`;
+  useEffect(() => {
+    if (!startedAt) return;
+    const tick = () => setNow(Date.now());
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    window.addEventListener('focus', tick);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', tick);
+    };
+  }, [startedAt]);
 
-  function updateDate(value: string) {
-    setDate(value);
+  function updateStart(start: Date) {
+    const value = start.toISOString();
+    setStartedAt(value);
+    setNow(Date.now());
+    rememberGuestCounter({ name, startedAt: value });
+    setDateError(false);
     setMessage('');
-    const valid = parseCounterDate(value);
-    if (valid || !value) rememberGuestDate(value);
-    if (valid && !interacted.current) {
-      interacted.current = true;
-      trackInteraction('guest_counter_created');
+  }
+
+  function changeDate(nextDate: string, nextTime: string) {
+    setDate(nextDate);
+    setTime(nextTime);
+    const start = parseCounterDate(nextDate, nextTime || '00:00');
+    if (start) updateStart(start);
+    else if (nextDate) setDateError(true);
+    else {
+      setStartedAt(null);
+      setDateError(false);
+      clearGuestCounter();
     }
   }
 
-  function choosePreset(offset: number) {
+  function startNow() {
     const start = new Date();
-    start.setDate(start.getDate() - offset);
-    updateDate(localDateInput(start));
+    setDate(localDateInput(start));
+    setTime(localTimeInput(start));
+    updateStart(start);
+  }
+
+  function updateName(value: string) {
+    setName(value);
+    if (startedAt) rememberGuestCounter({ name: value, startedAt });
   }
 
   function saveCounter() {
-    if (days === null) return;
-    if (!setPendingCounter(date)) {
-      setMessage('Allow browser storage to carry your date into My Counters.');
+    if (!startedAt || dateError) return;
+    if (!setPendingCounter({ name: name.trim(), startedAt })) {
+      setMessage('Your browser blocked storage. Allow it to carry this counter into My Counters.');
       return;
     }
-    trackInteraction('guest_save_clicked');
     if (isAuthenticated) router.push('/home');
     else window.location.assign(googleSignIn);
   }
 
+  const active = startedAt && date && now !== null && !dateError;
+  const elapsed = active ? calculateTimeDifference(new Date(startedAt), new Date(now)) : { days: 0, hours: 0, minutes: 0, seconds: 0 };
+
   async function copyCounter() {
-    const start = parseCounterDate(date);
-    if (days === null || !start) return;
-    const formatted = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(start);
+    const { days, hours, minutes, seconds } = elapsed;
+    const title = name.trim() || 'Time elapsed';
     try {
-      await navigator.clipboard.writeText(`${countLabel} since ${formatted}\n${siteOrigin}/#calculator`);
+      await navigator.clipboard.writeText(`${title}: ${days}d ${hours}h ${minutes}m ${seconds}s\n${siteOrigin}/#calculator`);
       setMessage('Result copied.');
-      trackInteraction('guest_result_copied');
-    } catch {
-      setMessage('Your browser could not copy the result.');
-    }
+    } catch { setMessage('Your browser could not copy the result.'); }
   }
 
   return (
     <section id="calculator" className={styles.calculator} aria-labelledby="calculator-heading">
-      <div className={styles.counterHeading}>
-        <h2 id="calculator-heading">Days since calculator</h2>
-        <output aria-live="polite" className={styles.result}>
-          <span>{days === null ? 'Example' : 'Time elapsed'}</span>
-          <strong>{countLabel}</strong>
-        </output>
+      <h2 id="calculator-heading" className={styles.counterTitle}>Make a counter</h2>
+      <label className={styles.label} htmlFor="counter-event">What happened?</label>
+      <input id="counter-event" className={styles.dateInput} type="text" placeholder="e.g. I started running" maxLength={100} value={name} onChange={(event) => updateName(event.target.value)} />
+      <fieldset className={styles.when}>
+        <legend className={styles.label}>When did it happen?</legend>
+        <div className={styles.dateFields}>
+          <input aria-label="Event date" className={styles.dateInput} type="date" min="0001-01-01" max={now === null ? undefined : localDateInput(new Date(now))} value={date} onChange={(event) => changeDate(event.target.value, time)} />
+          <input aria-label="Event time (optional)" title="Optional. Defaults to midnight." className={styles.dateInput} type="time" value={time} onChange={(event) => changeDate(date, event.target.value)} />
+          <button type="button" className={styles.nowButton} onClick={startNow}>Start now</button>
+        </div>
+      </fieldset>
+      {dateError && <p className={styles.feedback} role="status">Choose a valid date and time in the past.</p>}
+      <p className={styles.timerTitle}>{active ? (name.trim() || 'Time elapsed') : 'Your timer starts here'}</p>
+      <div role="timer" aria-label="Elapsed time" className={styles.timer}>
+        {Object.entries(elapsed).map(([unit, value]) => <div key={unit}><strong>{String(value).padStart(2, '0')}</strong><span>{unit}</span></div>)}
       </div>
-      <label className={styles.label} htmlFor="counter-date">When did it start?</label>
-      <input id="counter-date" className={styles.dateInput} type="date" min="0001-01-01" max={today || undefined} value={date} onChange={(event) => updateDate(event.target.value)} />
-      <div className={styles.presets} aria-label="Quick dates">
-        <button type="button" onClick={() => choosePreset(7)}>7 days ago</button>
-        <button type="button" onClick={() => choosePreset(30)}>30 days ago</button>
-        <button type="button" onClick={() => choosePreset(365)}>365 days ago</button>
-      </div>
-      {date && days === null && <p className={styles.feedback} role="status">Choose today or an earlier date.</p>}
-      {days !== null && (
+      {active ? (
         <div className={styles.actions}>
           <button type="button" className={styles.saveButton} onClick={saveCounter}>
             {isAuthenticated ? 'Save to My Counters' : 'Sign in to save'} <IconArrowRight size={17} aria-hidden />
           </button>
           <button type="button" className={styles.copyButton} onClick={copyCounter}><IconCopy size={17} aria-hidden /> Copy result</button>
         </div>
-      )}
+      ) : <p className={styles.feedback}>Choose a date or start now. No account needed.</p>}
       {message && <p className={styles.feedback} role="status">{message}</p>}
     </section>
   );

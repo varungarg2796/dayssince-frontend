@@ -39,11 +39,6 @@
   background: #eaf0e5;
 }
 
-.counterHeading { margin-bottom: 1.25rem; }
-.counterHeading h2 { margin: 0 0 .6rem; font-size: 1rem; font-weight: 650; }
-.result { display: grid; gap: .05rem; }
-.result span { color: #435b4c; font-size: .82rem; }
-.result strong { overflow-wrap: anywhere; font-family: Georgia, serif; font-size: clamp(2.8rem, 6vw, 4.5rem); font-weight: 500; line-height: 1; letter-spacing: -.045em; }
 .label { display: block; margin-bottom: .4rem; font-size: .92rem; font-weight: 650; }
 .dateInput {
   color-scheme: light;
@@ -59,16 +54,15 @@
   font: inherit;
 }
 
-.presets, .actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .75rem; }
-.presets button, .actions button {
+.actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .75rem; }
+.actions button {
   font: inherit;
   font-size: .875rem;
   min-height: 2.75rem;
   border-radius: .45rem;
   cursor: pointer;
 }
-.presets button { padding: .35rem .62rem; background: #f7faf3; color: var(--ink); border: solid 1px #b4c2b5; }
-.presets button:hover, .copyButton:hover { background: #fff; }
+.copyButton:hover { background: #fff; }
 .actions { margin-top: 1rem; }
 .actions button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: .4rem .75rem; }
 .saveButton { background: var(--ink); color: white; border: 1px solid var(--ink); }
@@ -92,6 +86,20 @@
   .hero { grid-template-columns: 1fr; padding-top: 1.5rem; padding-bottom: 1.5rem; gap: 1.25rem; }
   .intro h1 { font-size: clamp(2.5rem, 9.25vw, 4rem); }
   .intro p { margin-top: .65rem; }
-  .counterHeading { margin-bottom: .9rem; }
   .exampleGrid { grid-template-columns: 1fr; gap: .65rem; }
+}
+
+.counterTitle { margin: 0 0 .9rem; font: 500 1.65rem/1.1 Georgia, serif; }
+.when { min-width: 0; padding: 0; margin: .8rem 0 0; border: 0; }
+.dateFields { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) auto; gap: .35rem; }
+.dateFields input { padding-inline: .35rem; }
+.nowButton { min-height: 2.75rem; padding: .25rem .5rem; border: 1px solid #9eafa1; border-radius: .45rem; background: #fcfff9; color: var(--ink); cursor: pointer; }
+.timerTitle { margin: .9rem 0 .45rem; font-size: .92rem; font-weight: 650; overflow-wrap: anywhere; }
+.timer { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; }
+.timer > div { display: grid; gap: .1rem; padding: .55rem .15rem; text-align: center; border-radius: .45rem; background: #f7faf3; }
+.timer strong { font-size: clamp(1.1rem, 4.1vw, 2rem); line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.timer span { color: #435b4c; font-size: .74rem; }
+@media (max-width: 365px) {
+  .dateFields { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .nowButton { grid-column: 1 / -1; }
 }

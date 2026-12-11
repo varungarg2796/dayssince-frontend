@@ -1,3 +1,4 @@
+import type { GuestCounterDraft } from '@/lib/guestCounter';
 // src/components/Counters/CounterForm.tsx
 'use client';
 
@@ -27,7 +28,7 @@ interface CounterFormProps {
     onCancel: () => void;
     isLoading: boolean;
     initialData?: Counter | null;
-    guestStartDate?: Date | null;
+    guestDraft?: GuestCounterDraft | null;
     availableTags?: Tag[];
 }
 
@@ -39,7 +40,7 @@ export function CounterForm({
     onCancel,
     isLoading,
     initialData = null,
-    guestStartDate = null,
+    guestDraft = null,
     availableTags = [],
 }: CounterFormProps) {
 
@@ -52,11 +53,11 @@ export function CounterForm({
         formState: { errors, isDirty }, // isValid can be useful
     } = useForm<CounterFormData>({
         defaultValues: {
-            name: initialData?.name || '',
+            name: initialData?.name ?? guestDraft?.name ?? '',
             description: initialData?.description || '',
             startDate: initialData?.startDate
                 ? new Date(Math.min(new Date(initialData.startDate).getTime(), Date.now()))
-                : guestStartDate ?? new Date(),
+                : (guestDraft ? new Date(guestDraft.startedAt) : new Date()),
             isPrivate: initialData?.isPrivate ?? true,
             tagIds: initialData?.tags?.map(tag => tag.id) || [],
             slug: initialData?.slug || '',
@@ -110,13 +111,13 @@ export function CounterForm({
             setUserModifiedSlug(!!initialData.slug);
         } else {
             reset({
-                name: '', description: '', startDate: guestStartDate ?? new Date(),
+                name: guestDraft?.name ?? '', description: '', startDate: (guestDraft ? new Date(guestDraft.startedAt) : new Date()),
                 isPrivate: true, tagIds: [], slug: '',
                 isChallenge: false, challengeDurationDays: DEFAULT_CHALLENGE_DURATION,
             });
             setUserModifiedSlug(false);
         }
-    }, [initialData, guestStartDate, reset]);
+    }, [initialData, guestDraft, reset]);
 
     // Effect to set default duration when challenge mode is enabled and no duration is set
     useEffect(() => {
