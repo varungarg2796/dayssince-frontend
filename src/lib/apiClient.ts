@@ -6,12 +6,13 @@ import type {
     PaginatedCountersResult, FindPublicCountersOptions
 } from '@/types';
 
+const apiBaseUrl = `${(process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '')}/api`;
+
 const apiClient = axios.create({
-  baseURL: (process.env.NEXT_PUBLIC_API_BASE_URL ? process.env.NEXT_PUBLIC_API_BASE_URL + '/api' : 'http://localhost:3000/api'),
+  baseURL: apiBaseUrl,
   timeout: 10000,
 });
 
-console.log(console.log('API Base URL:', process.env.NEXT_PUBLIC_API_BASE_URL));
 let isCurrentlyRefreshing = false;
 let failedRequestQueue: { resolve: (value: unknown) => void; reject: (reason?: unknown) => void; config: InternalAxiosRequestConfig; }[] = [];
 
@@ -49,16 +50,14 @@ const logoutUserInternal = async (): Promise<void> => {
 
   if (refreshTokenToRevoke && accessTokenForBackendCall) {
       try {
-          const baseUrl = apiClient.defaults.baseURL || 'http://localhost:3000/api';
-          await axios.post( `${baseUrl}/auth/logout`, { refreshToken: refreshTokenToRevoke }, { headers: { 'Authorization': `Bearer ${accessTokenForBackendCall}` }, timeout: 4000 });
+          await axios.post( `${apiBaseUrl}/auth/logout`, { refreshToken: refreshTokenToRevoke }, { headers: { 'Authorization': `Bearer ${accessTokenForBackendCall}` }, timeout: 4000 });
       } catch { /* Ignore logout errors */ }
   }
 };
 
 const refreshAccessTokenInternal = async (refreshToken: string): Promise<string> => {
     try {
-        const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL + '/api' || 'http://localhost:3000/api';
-        const response = await axios.post<{ accessToken: string }>( `${baseUrl}/auth/refresh`, { refreshToken } );
+        const response = await axios.post<{ accessToken: string }>( `${apiBaseUrl}/auth/refresh`, { refreshToken } );
         const { accessToken: newAccessToken } = response.data;
         if (!newAccessToken) throw new Error("No access token in refresh response");
         if (typeof window !== 'undefined') { localStorage.setItem('accessToken', newAccessToken); }
@@ -67,7 +66,11 @@ const refreshAccessTokenInternal = async (refreshToken: string): Promise<string>
     } catch (error: unknown) {
         const axiosError = error as AxiosError;
         if (axiosError.response?.status === 401 || axiosError.response?.status === 403) {
-            await logoutUserInternal();
+            if (typeof window !== 'undefined') {
+                localStorage.removeItem('accessToken');
+                localStorage.removeItem('refreshToken');
+            }
+            useAuthStore.getState().clearAuth();
         }
         throw error;
     }

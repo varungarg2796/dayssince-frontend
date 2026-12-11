@@ -52,9 +52,7 @@ This is the frontend application for the DaysSince project, built with Next.js (
 
 ### Environment Variables
 
-This frontend doesn't typically require many environment variables for local development, but ensure the backend API URL configured in `src/lib/apiClient.ts` (and potentially `src/components/Layout/MainLayout.tsx` for the direct Google login link) matches your running backend (default `http://localhost:3000/api`).
-
-For production builds, Next.js environment variables might be used for things like the public API URL if it differs.
+Set `NEXT_PUBLIC_API_BASE_URL` to the API origin before building, for example `https://api.example.com`. The frontend adds `/api` to requests. For local development the origin defaults to `http://localhost:3000`.
 
 ### Running the Development Server
 
